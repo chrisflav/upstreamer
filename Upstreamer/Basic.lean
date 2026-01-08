@@ -171,6 +171,9 @@ elab "#check_tags" : command => do
 
 /-- Query the current lake workspace and retrieve all upstreamed tags. -/
 def checkUpstreamed : IO Unit := do
+  if (← IO.Process.output { cmd := "lake", args := #["build", "--no-build"] }).exitCode != 0 then
+    IO.println "There are out of date oleans. Run `lake build` first."
+    IO.Process.exit 1
   let some workspace ← lakeWorkspace?
     | throw <| IO.userError "No Lake workspace found."
   let mods := workspace.root.defaultTargets.flatMap fun t =>
