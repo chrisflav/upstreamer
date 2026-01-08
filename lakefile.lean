@@ -11,5 +11,3 @@ package upstreamer where
 @[default_target] lean_exe upstreamer where
   root := `Main
   supportInterpreter := true
-
-require checkdecls from git "https://github.com/PatrickMassot/checkdecls.git"
