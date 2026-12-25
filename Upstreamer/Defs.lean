@@ -18,15 +18,15 @@ inductive PullRequestState where
   /-- Open pull request. -/
   | pending
   /-- Closed pull request. -/
-  | closed (closedAt : ZonedDateTime)
+  | closed (closedAt : DateTime)
   /-- Merged pull request. -/
-  | merged (mergedAt : ZonedDateTime)
+  | merged (mergedAt : DateTime)
   deriving Repr
 
 structure PullRequest extends PullRequestId where
   title : String
   state : PullRequestState
-  createdAt : ZonedDateTime
+  createdAt : DateTime
   deriving Repr
 
 def PullRequestState.isMerged : PullRequestState → Bool
@@ -36,7 +36,7 @@ def PullRequestState.isMerged : PullRequestState → Bool
 def PullRequest.isMerged (pr : PullRequest) : Bool :=
   pr.state.isMerged ∨ pr.title.toSlice.contains "[Merged by Bors]"
 
-def PullRequest.mergedAt? (pr : PullRequest) : Option ZonedDateTime :=
+def PullRequest.mergedAt? (pr : PullRequest) : Option DateTime :=
   match pr.state with
   | .merged dt => dt
   | .closed dt =>
@@ -46,5 +46,5 @@ def PullRequest.mergedAt? (pr : PullRequest) : Option ZonedDateTime :=
 structure Commit where
   repository : Repository
   hash : String
-  date : ZonedDateTime
+  date : DateTime
   deriving Repr

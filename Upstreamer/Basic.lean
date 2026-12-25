@@ -56,7 +56,7 @@ def parseCommit (raw : String) (repos : Std.HashMap String Repository) :
     let vals ← repo.getObj?
     for (_, val) in vals do
       let hash ← (← (val.getObjVal? "oid")).getStr?
-      let committedAt ← ZonedDateTime.fromISO8601String (← (← (val.getObjVal? "committedDate")).getStr?)
+      let committedAt ← DateTime.fromISO8601String (← (← (val.getObjVal? "committedDate")).getStr?)
       commits := commits.push
         { repository := repos[key]
           hash := hash
@@ -88,10 +88,10 @@ def PullRequestState.fromString (s : String) (val : Json) :
     Except String PullRequestState := do
   match s with
   | "CLOSED" =>
-    let closedAt ← ZonedDateTime.fromISO8601String (← (← (val.getObjVal? "closedAt")).getStr?)
+    let closedAt ← DateTime.fromISO8601String (← (← (val.getObjVal? "closedAt")).getStr?)
     return .closed closedAt
   | "MERGED" =>
-    let mergedAt ← ZonedDateTime.fromISO8601String (← (← (val.getObjVal? "mergedAt")).getStr?)
+    let mergedAt ← DateTime.fromISO8601String (← (← (val.getObjVal? "mergedAt")).getStr?)
     return .merged mergedAt
   | "OPEN" => pure .pending
   | s => throw s!"Unknown state: {s}"
@@ -108,7 +108,7 @@ def parsePullRequests (raw : String) (repos : Std.HashMap String Repository) :
       let number ← (← (val.getObjVal? "number")).getNat?
       let title ← (← val.getObjVal? "title").getStr?
       let state ← (← (val.getObjVal? "state")).getStr?
-      let createdAt ← ZonedDateTime.fromISO8601String (← (← (val.getObjVal? "createdAt")).getStr?)
+      let createdAt ← DateTime.fromISO8601String (← (← (val.getObjVal? "createdAt")).getStr?)
       prs := prs.push
         { repository := repos[key]
           createdAt := createdAt
@@ -184,9 +184,9 @@ def checkUpstreamed : IO Unit := do
     else
       #[]
   let imps := mods.map ({ module := · })
-  let (_, s) ← importModulesCore imps (isExported := true) |>.run
-  let s := s.markAllExported
-  let mut env ← finalizeImport s (isModule := true) imps {} (leakEnv := false) (loadExts := true)
+  -- Needed for `loadExts`; the flag is reset after each import, e.g. the one loading the lakefile.
+  unsafe enableInitializersExecution
+  let env ← importModules imps {} (loadExts := true)
   let tags : Std.HashSet Upstreamed.Tag := Upstreamed.tagExt.getState env
   IO.println s!"Found {tags.size} upstream tags. Querying upstream information from github."
   let repos : Std.HashMap String Repository := Upstreamed.getRepositoryMap env
